@@ -3,7 +3,7 @@
 [![Conformance](https://github.com/bowtie-json-schema/swift-swift-json/actions/workflows/conformance.yml/badge.svg)](https://github.com/bowtie-json-schema/swift-swift-json/actions/workflows/conformance.yml)
 [![Rebuild Bowtie Image](https://github.com/bowtie-json-schema/swift-swift-json/actions/workflows/build.yml/badge.svg)](https://github.com/bowtie-json-schema/swift-swift-json/actions/workflows/build.yml)
 [![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138.svg)](https://www.swift.org)
-[![Swift-JSON 2.0.1](https://img.shields.io/badge/Swift--JSON-2.0.1-F05138.svg)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.0.1)
+[![Swift-JSON 2.2.0](https://img.shields.io/badge/Swift--JSON-2.2.0-F05138.svg)](https://github.com/ThorFuchs/Swift-JSON/releases/tag/2.2.0)
 [![JSON Schema 2020-12](https://img.shields.io/badge/JSON%20Schema-2020--12-blue.svg)](https://json-schema.org/draft/2020-12)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
@@ -25,25 +25,26 @@ repository's CI.
 
 ## Results
 
-Swift-JSON 2.0.1, Draft 2020-12, Bowtie 2026.11.4, JSON Schema Test Suite
+Swift-JSON 2.2.0, Draft 2020-12, Bowtie 2026.11.4, JSON Schema Test Suite
 `5010d02` (2026-12-22):
 
 | Suite | Tests | Result |
 |---|---:|---|
 | Validation, required | 1402 | all pass |
 | Annotations | 55 | all pass |
-| Validation, optional | 185 | 160 pass; the rest are expected, see below |
+| Validation, optional | 185 | 176 pass; the rest are expected, see below |
 
-The optional failures have known causes:
+The harness turns on Swift-JSON's opt-in compatibility options
+(`.legacyDependencies`, `.historicDialects`), so the optional `dependencies`
+and cross-draft tests pass. Without them Swift-JSON processes Draft 2020-12 only.
 
-- **`dependencies` (14 tests).** The keyword was split into `dependentRequired`
-  and `dependentSchemas` in 2019-09. Swift-JSON implements Draft 2020-12 only.
-- **Earlier drafts (2 tests).** References to draft-07 and 2019-09 meta-schemas
-  are refused with a dialect error, by design.
+The remaining optional failures have one known cause:
+
 - **High-precision decimals (9 tests).** Bowtie reads the suite with Python
   floats, so `0.123456789123456789` and `0.123456789123456788` reach every
   harness as the same number. Swift-JSON compares decimals exactly and passes
-  these tests when it receives the original text.
+  these tests when it receives the original text
+  ([bowtie#3248](https://github.com/bowtie-json-schema/bowtie/issues/3248)).
 
 The [Conformance](https://github.com/bowtie-json-schema/swift-swift-json/actions/workflows/conformance.yml)
 workflow reruns all three on every change and every Monday against the latest

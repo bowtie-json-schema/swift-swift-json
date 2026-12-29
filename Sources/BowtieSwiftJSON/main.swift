@@ -121,13 +121,18 @@ func run(_ request: JSONObject) throws -> JSON {
     var documents: [JSONSchemaDocument] = []
     for member in testCase["registry"]?.objectValue?.members ?? [] {
       documents.append(
-        try JSONSchemaDocument(member.value, retrievalURI: JSONSchemaURI(member.key.string)))
+        try JSONSchemaDocument(
+          member.value, retrievalURI: JSONSchemaURI(member.key.string), limits: .offline))
     }
     let registry = try JSONSchemaRegistry(documents: documents)
-    let options = JSONSchemaOptions(
-      output: wantsAnnotations ? .basic : .flag, collectAnnotations: wantsAnnotations)
+    var options = JSONSchemaOptions(
+      limits: .offline, output: wantsAnnotations ? .basic : .flag,
+      collectAnnotations: wantsAnnotations)
+    // Draft 7 `dependencies` and references to Draft 7 / 2019-09 schemas
+    // (the optional dependencies-compatibility and cross-draft tests).
+    options.compatibility = [.legacyDependencies, .historicDialects]
     let compiled = try JSONSchemaCompiler(options: options).compile(
-      JSONSchemaDocument(schema), registry: registry)
+      JSONSchemaDocument(schema, limits: .offline), registry: registry)
 
     var results: [JSON] = []
     for test in tests {
@@ -149,7 +154,9 @@ func run(_ request: JSONObject) throws -> JSON {
   }
 }
 
-let parser = JSONParser()
+// Bowtie's benchmarks send multi-megabyte cases (for example 100,000 unknown
+// keywords), which exceed the balanced default limits.
+let parser = JSONParser(options: JSONParsingOptions(limits: .offline))
 var started = false
 
 while let line = readLine(strippingNewline: true) {
